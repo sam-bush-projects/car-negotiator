@@ -1,8 +1,9 @@
 // Handler of price-check: checks the form, runs one search and shows the domain module's estimate.
+import { MonthlyLimitError } from "./budget.js";
 import { estimatePrice, similarCars } from "./estimate.js";
 import { readForm } from "./form.js";
 import type { SearchListings, SearchResult } from "./marketcheck.js";
-import { errorPage, estimatePage, formPage, noEstimatePage } from "./page.js";
+import { errorPage, estimatePage, formPage, limitPage, noEstimatePage } from "./page.js";
 
 function html(body: string, status = 200): Response {
   return new Response(body, {
@@ -30,7 +31,8 @@ export async function handlePriceCheck(
   let result: SearchResult;
   try {
     result = await search(form.search);
-  } catch {
+  } catch (error) {
+    if (error instanceof MonthlyLimitError) return html(limitPage(), 429);
     // Fixed text only: an error could carry the key.
     console.error("price-check: the listings search failed");
     return html(errorPage(), 502);

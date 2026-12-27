@@ -69,6 +69,11 @@ export function errorPage(): string {
 ${CHECK_ANOTHER}`);
 }
 
+export function limitPage(): string {
+  return layout(`<p>Monthly search limit reached. Please try again next month.</p>
+${CHECK_ANOTHER}`);
+}
+
 function gapText(askingPrice: number, marketPrice: number): string {
   const gap = askingPrice - marketPrice;
   if (gap === 0) return "The asking price matches the estimate.";

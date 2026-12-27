@@ -1,5 +1,6 @@
 import { inspect } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { monthlyBudget } from "../src/budget.js";
 import { handlePriceCheck } from "../src/handler.js";
 import { marketCheckSearch } from "../src/marketcheck.js";
 
@@ -16,12 +17,18 @@ const corolla = {
   zip: "84058",
 };
 
+/** A store with no count yet, so the monthly limit lets every search through. */
+const budget = monthlyBudget({ get: () => Promise.resolve(null), put: () => Promise.resolve() });
+
 const urlWithKey = (input: unknown) => `failed: ${String(input)}`;
+
+/** Every made-up reply has a usable count, so the monthly limit logs nothing. */
+const headers = { "Quota-Remaining": "400" };
 
 const reply =
   (body: string, status = 200): typeof fetch =>
   () =>
-    Promise.resolve(new Response(body, { status }));
+    Promise.resolve(new Response(body, { status, headers }));
 
 /** Never answers. It settles only when its signal aborts, as `fetch` does. */
 const silent: typeof fetch = (input, init) =>
@@ -37,7 +44,7 @@ const stalled: typeof fetch = (input, init) => {
       init?.signal?.addEventListener("abort", () => controller.error(new Error(urlWithKey(input))));
     },
   });
-  return Promise.resolve(new Response(body, { status: 200 }));
+  return Promise.resolve(new Response(body, { status: 200, headers }));
 };
 
 type Failure = [string, typeof fetch, (() => Promise<string>)?];
@@ -107,6 +114,7 @@ describe("price-check", () => {
     let signal: AbortSignal | null | undefined;
     const search = marketCheckSearch(
       () => Promise.resolve(KEY),
+      budget,
       (input, init) => {
         signal = init?.signal;
         return silent(input, init);
@@ -120,7 +128,7 @@ describe("price-check", () => {
   it.each(failures)(
     "AC-6: answers 502 and keeps the key off the page and the logs when %s",
     async (_, fetcher, getApiKey = () => Promise.resolve(KEY)) => {
-      const search = marketCheckSearch(getApiKey, fetcher, TIMEOUT_MS);
+      const search = marketCheckSearch(getApiKey, budget, fetcher, TIMEOUT_MS);
       const request = new Request("https://app.example/", {
         method: "POST",
         body: new URLSearchParams(corolla),

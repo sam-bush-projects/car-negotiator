@@ -19,7 +19,7 @@ Reviewed 2026-12-27 by the main session. Slice 1 was drafted before this repo ha
 - Hybrids are found by `build.powertrain_type` (`HEV`), checked on real replies on 2026-12-27.
 - AC-8 uses the `Quota-Remaining` header, so calls from other tools on the account count too.
 - The Worker entry waits for slice 4, so the public page never exists without the monthly limit and the sign-in. It builds the search with `marketCheckSearch(() => env.MARKETCHECK_API_KEY.get())`.
-- Before slice 3, check that MarketCheck's terms allow keeping results for 24 hours.
+- MarketCheck's terms do not allow keeping results for 24 hours, so AC-9 is not built. See "Slice 3 detail".
 
 Slice 2 ships in two PRs, because together they pass the 600-line cap. What gets built is the same:
 
@@ -37,27 +37,42 @@ Slice 2 detail, reviewed 2026-12-27 by the main session:
 - `toListing` checks every field's type: numbers must be finite numbers, texts must be strings. The 60-mile radius moves to `src/estimate.ts`, and the search and the page both import it.
 - Extra tests: blank mileage is refused, a `javascript:` link stays plain text, `rows` is 50 and `append_api_key` is `false`.
 
+Slice 3 detail, reviewed 2026-12-27 by the main session. It builds AC-8 only:
+
+- AC-9 is blocked. MarketCheck's developer terms (https://developers.marketcheck.com/terms, updated 2026-10-20, read 2026-12-27) ban caching "beyond what is strictly necessary to render a single end-user request" (7.1), and what is held for one request must not answer later ones (7.2). Only Enterprise customers can negotiate this (7.4). Nothing from a reply is stored except the quota count and its reset time. The product owner is asked whether to drop AC-9.
+- `src/budget.ts` (new) owns the rule. `MIN_CALLS_LEFT = 50`. `monthlyBudget(store, now = () => new Date())` returns `{ check(), record(headers) }`. `store` is `BudgetStore`: `get(key): Promise<string | null>` and `put(key, value): Promise<void>`, which a Cloudflare KV binding fits.
+- `record(headers)` reads `Quota-Remaining` (a whole number of 0 or more) and `Quota-Reset-Time`, and stores both as JSON under one fixed key. With no usable `Quota-Remaining`, it stores nothing and logs one fixed line. The reset time counts only when it is ahead and at most a day after the start of the next calendar month in UTC; otherwise the reset is that start. If the store fails, it logs one fixed line and the search goes on: MarketCheck itself blocks calls past 500.
+- `check()` rejects with `MonthlyLimitError` when the stored count is 50 or less and `now` is before the stored reset time. No stored count, an unreadable one, or one from before the reset passes. The reset time comes from MarketCheck, so a call made just after midnight UTC but before their reset can't block the whole new month. If the store can't be read, `check()` rejects with another error: no count, no call.
+- `marketCheckSearch(getApiKey, budget, fetcher, timeoutMs)`: `budget` is required, so no search can be built without the limit. It checks before the key is read or MarketCheck is called, and records every reply's headers before looking at its status, so error replies count too. `MonthlyLimitError` passes through; every other failure stays the fixed error of AC-6. The time limit covers the store too.
+- `src/handler.ts` turns `MonthlyLimitError` into a 429 page with "Monthly search limit reached" and logs nothing. Any other failure stays 502.
+- Tests: `test/budget.test.ts`, through `handlePriceCheck` and a made-up `Map` store. The existing tests only change to pass a budget.
+- KV can take 60 seconds to show a write elsewhere. The 50 calls held back cover that.
+
 ## Slices
 
-| #   | State       | Branch                         | PR  |
-| --- | ----------- | ------------------------------ | --- |
-| 1   | merged      | `feat/price-check-slice-1`     | #4  |
-| 2   | in review   | `claude/project-thread-tv46aj` | #5  |
-| 3   | not started |                                |     |
-| 4   | not started |                                |     |
+| #   | State       | Branch                         | PR     |
+| --- | ----------- | ------------------------------ | ------ |
+| 1   | merged      | `feat/price-check-slice-1`     | #4     |
+| 2   | merged      | `claude/project-thread-tv46aj` | #5, #6 |
+| 3   | in review   | `claude/project-thread-vyci0c` |        |
+| 4   | not started |                                |        |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/price-check.md`, in a new session from latest main.
+Start line: `Build slice 4 of docs/specs/price-check.md`, in a new session from latest main.
 
-Now: branch `claude/project-thread-tv46aj`, uncommitted none, last `pnpm check` passed, next action merge the slice 2 part 2 PR.
+Now: branch `claude/project-thread-vyci0c`, uncommitted none, last `pnpm check` passed, next action merge the slice 3 PR.
 
 Read: the spec, `packages/app/AGENTS.md`.
 
-Before slice 3: check that MarketCheck's terms allow keeping results for 24 hours.
+Before slice 4:
+
+- AC-9 needs the product owner's answer: drop it from the spec, or keep it unbuilt until MarketCheck gives written permission.
+- MarketCheck's acceptable use policy (https://developers.marketcheck.com/acceptable-use, section 2.3, updated 2026-08-14, read 2026-12-27) says the free tier is "solely for evaluation and development purposes" and not "a production data source". It doesn't mention pilots. Ask the product owner before testers get access.
+- Build the search with `marketCheckSearch(() => env.MARKETCHECK_API_KEY.get(), monthlyBudget(env.<KV binding>))`. The KV namespace is new; its ID stays out of the repo.
 
 Lessons:
 
 - Cloud threads start on Node 22; put Node 26 first on `PATH`.
-- `pnpm slice:size` counts tests too. Slice 2 went over the 600-line cap because its tests are longer than its code. Plan slice 3 with room for them.
-- A failed search logs one fixed line, so the log doesn't say whether the key, the network or MarketCheck failed. Slice 3 reads MarketCheck's reply headers, so it can add a safe reason there.
+- `pnpm slice:size` counts tests too. Plan slices with room for them.
+- A failed search logs one fixed line, so the log doesn't say whether the key, the store, the network or MarketCheck failed. Slice 4 can add a safe reason when it is deployed.

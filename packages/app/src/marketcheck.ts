@@ -1,4 +1,5 @@
 // The MarketCheck client: one search in, plain listings out. No pricing rules here.
+import { MonthlyLimitError, type MonthlyBudget } from "./budget.js";
 import { MAX_MILES_APART, RADIUS_MILES, type Listing } from "./estimate.js";
 
 export type CarSearch = {
@@ -67,16 +68,21 @@ function toListing(value: unknown): Listing[] {
 
 /**
  * Builds the search function the handler uses. `fetcher` is replaced in tests.
- * Every failure rejects with a fixed message and no cause: the URL holds the key, and the
- * reply may repeat it, so neither must ever be shown or logged.
+ * Every search goes through `budget`, so none can skip the monthly limit: at the limit it
+ * rejects with `MonthlyLimitError`. Every other failure rejects with a fixed message and no
+ * cause: the URL holds the key, and the reply may repeat it, so neither must be shown or logged.
  */
 export function marketCheckSearch(
   getApiKey: () => Promise<string>,
+  budget: MonthlyBudget,
   fetcher: typeof fetch = (input, init) => fetch(input, init),
   timeoutMs = 10_000,
 ): SearchListings {
   const request = async (search: CarSearch, signal: AbortSignal): Promise<SearchResult> => {
+    await budget.check();
     const response = await fetcher(searchUrl(search, await getApiKey()), { signal });
+    // Before the status check: error replies count against the quota too.
+    await budget.record(response.headers);
     if (!response.ok) throw new Error("status");
     const body = object(await response.json());
     const raw = body["listings"];
@@ -100,7 +106,9 @@ export function marketCheckSearch(
     });
     try {
       return await Promise.race([request(search, abort.signal), timeout]);
-    } catch {
+    } catch (error) {
+      if (error instanceof MonthlyLimitError) throw error;
+      // eslint-disable-next-line preserve-caught-error -- the cause could hold the key
       throw new Error("MarketCheck search failed");
     } finally {
       clearTimeout(timer);
