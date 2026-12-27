@@ -1,0 +1,145 @@
+{
+  "num_found": 7,
+  "listings": [
+    {
+      "vin": "TESTVIN0000000001",
+      "heading": "2025 Toyota Corolla LE",
+      "price": 20600,
+      "miles": 45000,
+      "price_includes_fees": true,
+      "carfax_clean_title": true,
+      "vdp_url": "https://dealer1.example/cars/1",
+      "dealer": {
+        "name": "Example Motors 1",
+        "city": "Sampletown"
+      },
+      "build": {
+        "year": 2025,
+        "make": "Toyota",
+        "model": "Corolla",
+        "trim": "LE",
+        "powertrain_type": "Combustion"
+      }
+    },
+    {
+      "vin": "TESTVIN0000000002",
+      "heading": "2025 Toyota Corolla LE",
+      "price": 19200,
+      "miles": 45400,
+      "price_includes_fees": true,
+      "carfax_clean_title": true,
+      "vdp_url": "https://dealer2.example/cars/2",
+      "dealer": {
+        "name": "Example Motors 2",
+        "city": "Sampletown"
+      },
+      "build": {
+        "year": 2025,
+        "make": "Toyota",
+        "model": "Corolla",
+        "trim": "LE",
+        "powertrain_type": "Combustion"
+      }
+    },
+    {
+      "vin": "TESTVIN0000000003",
+      "heading": "2025 Toyota Corolla LE",
+      "price": 19900,
+      "miles": 46600,
+      "price_includes_fees": true,
+      "carfax_clean_title": true,
+      "vdp_url": "https://dealer3.example/cars/3",
+      "dealer": {
+        "name": "Smith & Sons <Autos>",
+        "city": "Sampletown"
+      },
+      "build": {
+        "year": 2025,
+        "make": "Toyota",
+        "model": "Corolla",
+        "trim": "LE",
+        "powertrain_type": "Combustion"
+      }
+    },
+    {
+      "vin": "TESTVIN0000000004",
+      "heading": "2025 Toyota Corolla LE",
+      "price": 20300,
+      "miles": 41000,
+      "price_includes_fees": true,
+      "carfax_clean_title": true,
+      "vdp_url": "https://dealer4.example/cars/4",
+      "dealer": {
+        "name": "Example Motors 4",
+        "city": "Sampletown"
+      },
+      "build": {
+        "year": 2025,
+        "make": "Toyota",
+        "model": "Corolla",
+        "trim": "LE",
+        "powertrain_type": "Combustion"
+      }
+    },
+    {
+      "vin": "TESTVIN0000000005",
+      "heading": "2025 Toyota Corolla LE",
+      "price": 20700,
+      "miles": 40700,
+      "price_includes_fees": true,
+      "carfax_clean_title": true,
+      "vdp_url": "https://dealer5.example/cars/5",
+      "dealer": {
+        "name": "Example Motors 5",
+        "city": "Sampletown"
+      },
+      "build": {
+        "year": 2025,
+        "make": "Toyota",
+        "model": "Corolla",
+        "trim": "LE",
+        "powertrain_type": "Combustion"
+      }
+    },
+    {
+      "vin": "TESTVIN0000000006",
+      "heading": "2025 Toyota Corolla LE",
+      "price": 21300,
+      "miles": 48800,
+      "price_includes_fees": true,
+      "carfax_clean_title": true,
+      "vdp_url": "https://dealer6.example/cars/6",
+      "dealer": {
+        "name": "Example Motors 6",
+        "city": "Sampletown"
+      },
+      "build": {
+        "year": 2025,
+        "make": "Toyota",
+        "model": "Corolla",
+        "trim": "LE",
+        "powertrain_type": "Combustion"
+      }
+    },
+    {
+      "vin": "TESTVIN0000000007",
+      "heading": "2025 Toyota Corolla Hybrid LE",
+      "price": 23400,
+      "miles": 43000,
+      "price_includes_fees": true,
+      "carfax_clean_title": true,
+      "vdp_url": "https://dealer7.example/cars/7",
+      "dealer": {
+        "name": "Example Motors 7",
+        "city": "Sampletown"
+      },
+      "build": {
+        "year": 2025,
+        "make": "Toyota",
+        "model": "Corolla",
+        "trim": "LE",
+        "powertrain_type": "HEV"
+      }
+    }
+  ]
+}

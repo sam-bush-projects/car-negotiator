@@ -27,7 +27,9 @@ scripts/**
 **/api/**
 **/routes/**
 
-# Outbound fetches
+# Outbound fetches, and the code that holds the MarketCheck key
+packages/app/src/marketcheck.ts
+packages/app/src/worker.ts
 **/fetch/**
 
 # Deploy
