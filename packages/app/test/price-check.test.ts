@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { monthlyBudget } from "../src/budget.js";
 import { handlePriceCheck } from "../src/handler.js";
 import { marketCheckSearch } from "../src/marketcheck.js";
 
@@ -8,13 +9,18 @@ const reply = readFileSync(
   "utf8",
 );
 
+/** A store with no count yet, so the monthly limit lets every search through. */
+const budget = monthlyBudget({ get: () => Promise.resolve(null), put: () => Promise.resolve() });
+
 function submit(fields: Record<string, string>, body = reply) {
   const calls: URL[] = [];
   const search = marketCheckSearch(
     () => Promise.resolve("test-key"),
+    budget,
     (input) => {
       calls.push(new URL(input as URL));
-      return Promise.resolve(new Response(body, { status: 200 }));
+      const headers = { "Quota-Remaining": "400" };
+      return Promise.resolve(new Response(body, { status: 200, headers }));
     },
   );
   const request = new Request("https://app.example/", {
