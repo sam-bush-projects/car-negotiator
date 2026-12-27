@@ -41,19 +41,32 @@ ${body}
 </html>`;
 }
 
-export function formPage(): string {
-  return layout(`<form method="post" action="/">
-<label>Make <input name="make" required></label>
-<label>Model <input name="model" required></label>
-<label>Trim <input name="trim" required></label>
-<label>Year <input name="year" inputmode="numeric" required></label>
-<label>Mileage <input name="miles" inputmode="numeric" required></label>
-<label>ZIP code <input name="zip" inputmode="numeric" required></label>
-<label>Asking price (optional) <input name="price" inputmode="numeric"></label>
-<label>VIN (optional) <input name="vin"></label>
-<label>Hybrid <input name="hybrid" type="checkbox"></label>
+export function formPage(form = new URLSearchParams(), errors: string[] = []): string {
+  const input = (name: string, label: string, extra = "") =>
+    `<label>${label} <input name="${name}" value="${escapeHtml(form.get(name) ?? "")}"${extra}></label>`;
+  const numeric = ' inputmode="numeric"';
+  const alert = errors.length
+    ? `<div role="alert">\n${errors.map((error) => `<p>${error}</p>`).join("\n")}\n</div>\n`
+    : "";
+  return layout(`${alert}<form method="post" action="/">
+${input("make", "Make", " required")}
+${input("model", "Model", " required")}
+${input("trim", "Trim", " required")}
+${input("year", "Year", `${numeric} required`)}
+${input("miles", "Mileage", `${numeric} required`)}
+${input("zip", "ZIP code", `${numeric} required`)}
+${input("price", "Asking price (optional)", numeric)}
+${input("vin", "VIN (optional)")}
+<label>Hybrid <input name="hybrid" type="checkbox"${form.has("hybrid") ? " checked" : ""}></label>
 <button>Check the price</button>
 </form>`);
+}
+
+const CHECK_ANOTHER = '<p><a href="/">Check another car</a></p>';
+
+export function errorPage(): string {
+  return layout(`<p>We could not get listings. Please try again later.</p>
+${CHECK_ANOTHER}`);
 }
 
 function gapText(askingPrice: number, marketPrice: number): string {
@@ -89,10 +102,10 @@ ${cutOff}
 <thead><tr><th>Price</th><th>Miles</th><th>Dealer</th><th>City</th></tr></thead>
 <tbody>${estimate.cars.map(carRow).join("\n")}</tbody>
 </table></div>
-<p><a href="/">Check another car</a></p>`);
+${CHECK_ANOTHER}`);
 }
 
 export function noEstimatePage(): string {
   return layout(`<p>Too few similar cars for an estimate.</p>
-<p><a href="/">Check another car</a></p>`);
+${CHECK_ANOTHER}`);
 }

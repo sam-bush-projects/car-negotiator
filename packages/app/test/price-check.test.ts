@@ -28,6 +28,15 @@ function submit(fields: Record<string, string>, body = reply) {
   }));
 }
 
+/** Texts on the page that start with a field's label and say more than the label. */
+const messagesFor = (page: string, label: string) =>
+  page
+    .split(/<[^>]*>/)
+    .map((text) => text.trim())
+    .filter((text) => text.startsWith(label) && text.length > label.length);
+
+const LABELS = ["Make", "Model", "Trim", "Year", "Mileage", "ZIP code"];
+
 const corolla = {
   make: "Toyota",
   model: "Corolla",
@@ -99,6 +108,66 @@ describe("price-check", () => {
     expect((await submit(corolla, cut)).page).toContain(
       "MarketCheck found 80 listings. This estimate uses only the first 7.",
     );
+  });
+
+  it.each([
+    ["a missing model", "model", undefined, "Model"],
+    ["a blank model", "model", "   ", "Model"],
+    ["a blank make", "make", "", "Make"],
+    ["a blank trim", "trim", "", "Trim"],
+    ["a year that is not 4 digits", "year", "25", "Year"],
+    ["a mileage below 0", "miles", "-1", "Mileage"],
+    ["a blank mileage", "miles", "", "Mileage"],
+    ["a mileage that is not a number", "miles", "lots", "Mileage"],
+    ["a mileage that is not whole", "miles", "45.5", "Mileage"],
+    ["a 4-digit ZIP code", "zip", "8405", "ZIP code"],
+    ["a 6-digit ZIP code", "zip", "840580", "ZIP code"],
+    ["a ZIP code with letters", "zip", "8405a", "ZIP code"],
+  ])("AC-5: refuses %s, names the field and does not search", async (_, name, value, label) => {
+    // JSON drops an undefined value, so that field is left out of the form.
+    const fields = JSON.stringify({ ...corolla, [name]: value });
+    const { status, page, calls } = await submit(JSON.parse(fields) as Record<string, string>);
+    expect(status).toBe(400);
+    expect(messagesFor(page, label)).toHaveLength(1);
+    for (const other of LABELS.filter((l) => l !== label)) {
+      expect(messagesFor(page, other)).toEqual([]);
+    }
+    expect(page).toContain("<form");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("AC-5: names every bad field", async () => {
+    const { status, page, calls } = await submit({ ...corolla, model: "", miles: "-5", zip: "1" });
+    expect(status).toBe(400);
+    for (const label of ["Model", "Mileage", "ZIP code"]) {
+      expect(messagesFor(page, label)).toHaveLength(1);
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  it("AC-5: keeps what the buyer typed, escaped", async () => {
+    const attack = '"><script>x</script>';
+    const escaped = "&quot;&gt;&lt;script&gt;x&lt;/script&gt;";
+    const { status, page } = await submit({
+      ...corolla,
+      make: attack,
+      zip: "8405",
+      vin: attack,
+      hybrid: "on",
+    });
+    expect(status).toBe(400);
+    expect(page).not.toContain("<script>");
+    expect(page.split(`value="${escaped}"`)).toHaveLength(3); // make and VIN
+    for (const typed of ["Corolla", "LE", "2025", "45,141", "8405", "$20,633"]) {
+      expect(page).toContain(`value="${typed}"`);
+    }
+    expect(/<input[^>]*name="hybrid"[^>]*>/.exec(page)?.[0]).toContain("checked");
+  });
+
+  it("AC-5: takes a mileage of 0", async () => {
+    const zero = await submit({ ...corolla, miles: "0" });
+    expect(zero.status).toBe(200);
+    expect(zero.calls).toHaveLength(1);
   });
 
   it("AC-2: a buyer who ticks hybrid is not priced against other cars", async () => {

@@ -63,17 +63,41 @@ function toListing(raw: ApiListing): Listing[] {
   ];
 }
 
-/** Builds the search function the handler uses. `fetcher` is replaced in tests. */
+/**
+ * Builds the search function the handler uses. `fetcher` is replaced in tests.
+ * Every failure rejects with a fixed message and no cause: the URL holds the key, and the
+ * reply may repeat it, so neither must ever be shown or logged.
+ */
 export function marketCheckSearch(
   getApiKey: () => Promise<string>,
   fetcher: typeof fetch = (input, init) => fetch(input, init),
+  timeoutMs = 10_000,
 ): SearchListings {
-  return async (search) => {
-    const response = await fetcher(searchUrl(search, await getApiKey()));
-    // The message names only the status: the URL holds the key and must never be shown or logged.
-    if (!response.ok) throw new Error(`MarketCheck replied with status ${response.status}`);
+  const request = async (search: CarSearch, signal: AbortSignal): Promise<SearchResult> => {
+    const response = await fetcher(searchUrl(search, await getApiKey()), { signal });
+    if (!response.ok) throw new Error("status");
     const body = (await response.json()) as { num_found?: number; listings?: ApiListing[] };
-    const raw = body.listings ?? [];
+    const raw = body.listings;
+    if (!Array.isArray(raw)) throw new Error("no listings");
     return { found: body.num_found ?? raw.length, listings: raw.flatMap(toListing) };
+  };
+
+  return async (search) => {
+    const abort = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // The race also ends a key lookup, which takes no signal.
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        abort.abort();
+        reject(new Error("timeout"));
+      }, timeoutMs);
+    });
+    try {
+      return await Promise.race([request(search, abort.signal), timeout]);
+    } catch {
+      throw new Error("MarketCheck search failed");
+    } finally {
+      clearTimeout(timer);
+    }
   };
 }
