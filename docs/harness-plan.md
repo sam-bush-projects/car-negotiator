@@ -1,6 +1,6 @@
 # Harness plan
 
-How this template's harness is built: one layer per PR, each with its own spec. The brief is `docs/harness-bootstrap-prompt.md`.
+How the harness, copied from `sam-bush-projects/ai-bootstrap`, was built: one layer per PR, each with its own spec. The brief is `docs/harness-bootstrap-prompt.md`.
 
 ## Layers
 
@@ -37,9 +37,11 @@ Product-owner decisions that apply across layers. Spec-level decisions live in e
 | 2026-12-13 | The bootstrap prompt is a maintained document: each retro updates it with lessons that apply to any repo. Git history keeps the original. |
 | 2026-12-13 | Human setup lives in one ledger, `docs/setup.md`, with a verify command per step. A `setup-check` script is proposed to verify it.        |
 | 2026-12-26 | Node 26 (active LTS) replaces Node 22, to match job-alerts, Portfolio and chin-up.                                                        |
+| 2026-12-27 | `car-negotiator` copied from `sam-bush-projects/ai-bootstrap` (commit `c8cae8a`), in `sam-bush-projects`; TypeScript, Node, pnpm.         |
+| 2026-12-27 | Agent sessions run in claude.ai project threads and on the owner's own machines.                                                          |
 
 ## Repository facts
 
 - Public repository: the AI reviewer must skip fork PRs.
-- SHA-256 object format: `actions/checkout` v7+, `gh pr update-branch` may fail.
+- SHA-1 object format, unlike the template (SHA-256). `actions/checkout` stays at v7+.
 - One maintainer.

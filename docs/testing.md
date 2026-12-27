@@ -11,7 +11,7 @@
 | integration (optional) | `test/**/*.int.test.ts`                      | `pnpm test:int` | CI             | local services only (Docker)     |
 | e2e                    | `test/**/*.e2e.test.ts`                      | `pnpm test:e2e` | CI             | local hosts only (network guard) |
 
-Built in this template: **unit** and **e2e**. The **fixture** and **integration** tiers are conventions for projects that need them (see below).
+Built in this repo: **unit** and **e2e**. The **fixture** and **integration** tiers are conventions for projects that need them (see below).
 
 ## Picking a tier
 

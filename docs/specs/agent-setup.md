@@ -1,10 +1,12 @@
 ---
-status: implemented # draft | approved | implemented | superseded
+status: superseded # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
 
 # agent-setup: one public URL any coding agent can fetch to bootstrap an AI repo
+
+> Superseded on 2026-12-27: nothing replaces it here. `bootstrap.md` and its checker serve only the template, `sam-bush-projects/ai-bootstrap`, and were removed from this copy.
 
 ## Problem
 
