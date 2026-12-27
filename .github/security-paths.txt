@@ -23,6 +23,9 @@ scripts/**
 # Sign-in
 **/auth/**
 
+# The app: its public page, outside text and the MarketCheck key
+packages/app/src/**
+
 # API routes
 **/api/**
 **/routes/**
