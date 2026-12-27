@@ -1,5 +1,5 @@
 // The MarketCheck client: one search in, plain listings out. No pricing rules here.
-import { MAX_MILES_APART, type Listing } from "./estimate.js";
+import { MAX_MILES_APART, RADIUS_MILES, type Listing } from "./estimate.js";
 
 export type CarSearch = {
   make: string;
@@ -10,24 +10,14 @@ export type CarSearch = {
   zip: string;
 };
 
-/** `found` counts every match. It is higher than `listings.length` when MarketCheck cut the results off. */
-export type SearchResult = { found: number; listings: Listing[] };
+/** `found` counts every match, `returned` the rows sent. Fewer returned than found means a cut-off. */
+export type SearchResult = { found: number; returned: number; listings: Listing[] };
 
 export type SearchListings = (search: CarSearch) => Promise<SearchResult>;
 
 const SEARCH_URL = "https://api.marketcheck.com/v2/search/car/active";
-const RADIUS_MILES = 60;
 /** The most rows MarketCheck returns in one call. */
 const MAX_ROWS = 50;
-
-type ApiListing = {
-  vin?: string;
-  price?: number;
-  miles?: number;
-  vdp_url?: string;
-  dealer?: { name?: string; city?: string };
-  build?: { powertrain_type?: string };
-};
 
 function searchUrl(search: CarSearch, apiKey: string): URL {
   const url = new URL(SEARCH_URL);
@@ -48,17 +38,29 @@ function searchUrl(search: CarSearch, apiKey: string): URL {
   return url;
 }
 
-function toListing(raw: ApiListing): Listing[] {
-  if (!raw.vin) return [];
+const text = (value: unknown) => (typeof value === "string" ? value : null);
+const num = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+const object = (value: unknown): Record<string, unknown> =>
+  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+
+/** The reply comes from outside, so every field's type is checked. */
+function toListing(value: unknown): Listing[] {
+  const raw = object(value);
+  const dealer = object(raw["dealer"]);
+  const vin = text(raw["vin"]);
+  if (!vin) return [];
   return [
     {
-      vin: raw.vin,
-      price: raw.price ?? null,
-      miles: raw.miles ?? null,
-      hybrid: /^P?HEV$/i.test(raw.build?.powertrain_type ?? ""),
-      dealer: raw.dealer?.name ?? "Unknown dealer",
-      city: raw.dealer?.city ?? "",
-      url: raw.vdp_url ?? null,
+      vin,
+      price: num(raw["price"]),
+      miles: num(raw["miles"]),
+      hybrid: /^P?HEV$/i.test(text(object(raw["build"])["powertrain_type"]) ?? ""),
+      dealer: text(dealer["name"]) ?? "Unknown dealer",
+      city: text(dealer["city"]) ?? "",
+      url: text(raw["vdp_url"]),
+      priceIncludesFees: raw["price_includes_fees"] === true,
+      cleanTitle: raw["carfax_clean_title"] === true,
     },
   ];
 }
@@ -76,10 +78,14 @@ export function marketCheckSearch(
   const request = async (search: CarSearch, signal: AbortSignal): Promise<SearchResult> => {
     const response = await fetcher(searchUrl(search, await getApiKey()), { signal });
     if (!response.ok) throw new Error("status");
-    const body = (await response.json()) as { num_found?: number; listings?: ApiListing[] };
-    const raw = body.listings;
+    const body = object(await response.json());
+    const raw = body["listings"];
     if (!Array.isArray(raw)) throw new Error("no listings");
-    return { found: body.num_found ?? raw.length, listings: raw.flatMap(toListing) };
+    return {
+      found: num(body["num_found"]) ?? raw.length,
+      returned: raw.length,
+      listings: raw.flatMap(toListing),
+    };
   };
 
   return async (search) => {

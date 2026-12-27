@@ -28,6 +28,19 @@ function submit(fields: Record<string, string>, body = reply) {
   }));
 }
 
+type Row = Record<string, unknown>;
+
+/** The saved reply with other rows or counts. */
+function replyWith(change: (rows: Row[]) => Row[], extra: Row = {}) {
+  const saved = JSON.parse(reply) as { listings: Row[] };
+  return JSON.stringify({ ...saved, listings: change(saved.listings), ...extra });
+}
+
+/** 4 similar cars: the first row is the buyer's own car. */
+const fourCars = (rows: Row[]) => rows.slice(0, 5);
+
+const tableRows = (page: string) => page.match(/<tr>\s*<td[\s\S]*?<\/tr>/g) ?? [];
+
 /** Texts on the page that start with a field's label and say more than the label. */
 const messagesFor = (page: string, label: string) =>
   page
@@ -60,7 +73,7 @@ describe("price-check", () => {
     expect(page).toContain('href="https://dealer2.example/cars/2"');
     expect(page).toContain("<td>$19,200</td><td>45,400</td>");
     expect(page).toContain("<td>Sampletown</td>");
-    expect(page).not.toContain("uses only the first");
+    expect(page).not.toContain("MarketCheck found");
   });
 
   it("AC-3: escapes text that comes from listings", async () => {
@@ -106,8 +119,90 @@ describe("price-check", () => {
   it("AC-3: says so when MarketCheck returns only some of the matches", async () => {
     const cut = JSON.stringify({ ...(JSON.parse(reply) as object), num_found: 80 });
     expect((await submit(corolla, cut)).page).toContain(
-      "MarketCheck found 80 listings. This estimate uses only the first 7.",
+      "MarketCheck found 80 listings. Only the first 7 were searched.",
     );
+  });
+
+  it("AC-3: asks for 50 rows and no key in the reply's links", async () => {
+    const { calls } = await submit(corolla);
+    expect(calls[0]!.searchParams.get("rows")).toBe("50");
+    expect(calls[0]!.searchParams.get("append_api_key")).toBe("false");
+  });
+
+  it("AC-3: does not link a listing address that is a script", async () => {
+    const body = replyWith((rows) =>
+      rows.map((row) => ({ ...row, vdp_url: "javascript:alert(1)" })),
+    );
+    const { page } = await submit(corolla, body);
+    expect(page).toContain("Example Motors 2");
+    expect(page).not.toContain("javascript:");
+    expect(page).not.toContain('rel="noreferrer"');
+  });
+
+  it("AC-3: says nothing was cut off when only a listing without a VIN was dropped", async () => {
+    const body = replyWith((rows) =>
+      rows.map((row, i) => (i === 6 ? { ...row, vin: undefined } : row)),
+    );
+    const { page } = await submit(corolla, body);
+    expect(page).toContain("Estimate: $20,300");
+    expect(page).not.toContain("MarketCheck found");
+  });
+
+  it("AC-3: drops listing fields of the wrong type", async () => {
+    const attack = "<img src=x onerror=alert(1)>";
+    const body = replyWith((rows) => [
+      ...rows,
+      { ...rows[1], vin: 12345 },
+      {
+        ...rows[1],
+        vin: "TESTVIN0000000008",
+        dealer: { name: 5, city: { town: "x" } },
+        build: { powertrain_type: 7 },
+        vdp_url: ["https://dealer8.example/cars/8"],
+      },
+      { ...rows[1], vin: "TESTVIN0000000009", price: attack },
+      { ...rows[1], vin: "TESTVIN0000000010", miles: attack },
+    ]).replace('"price":19900', '"price":1e999');
+    const { status, page } = await submit(corolla, body);
+    expect(status).toBe(200);
+    expect(page).toContain("Unknown dealer");
+    expect(page).not.toContain("[object Object]");
+    expect(page).not.toContain("∞");
+    expect(page).not.toContain("dealer8.example");
+    // Rows 2, 4, 5, 6 and the new dealer-less row.
+    expect(page).toContain("middle price of 5 similar cars");
+    expect(page).not.toContain("<img");
+
+    // A count sent as text is not a count.
+    const textCount = replyWith((rows) => rows, { num_found: "80" });
+    expect((await submit(corolla, textCount)).page).not.toContain("MarketCheck found");
+  });
+
+  it("AC-4: shows the cars it found, says there are too few and gives no estimate", async () => {
+    const { status, page } = await submit(corolla, replyWith(fourCars, { num_found: 5 }));
+    expect(status).toBe(200);
+    expect(page).toContain("Too few similar cars for an estimate");
+    expect(tableRows(page)).toHaveLength(4);
+    expect(page).toContain("$19,200");
+    expect(page).toContain('href="https://dealer2.example/cars/2"');
+    expect(page).not.toContain("Estimate:");
+    expect(page).not.toContain("middle price");
+    expect(page).not.toContain("the estimate.");
+    expect(page).not.toContain("asking price of");
+    expect(page).not.toContain("MarketCheck found");
+  });
+
+  it("AC-4: says when MarketCheck cut the results off, with too few cars too", async () => {
+    const { page } = await submit(corolla, replyWith(fourCars, { num_found: 80 }));
+    expect(page).toContain("Too few similar cars for an estimate");
+    expect(page).toContain("MarketCheck found 80 listings. Only the first 5 were searched.");
+  });
+
+  it("AC-4: shows no table when no car is similar", async () => {
+    const none = await submit(corolla, JSON.stringify({ num_found: 0, listings: [] }));
+    expect(none.status).toBe(200);
+    expect(none.page).toContain("Too few similar cars for an estimate");
+    expect(none.page).not.toContain("<table");
   });
 
   it.each([
@@ -120,6 +215,7 @@ describe("price-check", () => {
     ["a blank mileage", "miles", "", "Mileage"],
     ["a mileage that is not a number", "miles", "lots", "Mileage"],
     ["a mileage that is not whole", "miles", "45.5", "Mileage"],
+    ["a mileage that is too long", "miles", "12345678", "Mileage"],
     ["a 4-digit ZIP code", "zip", "8405", "ZIP code"],
     ["a 6-digit ZIP code", "zip", "840580", "ZIP code"],
     ["a ZIP code with letters", "zip", "8405a", "ZIP code"],
@@ -168,6 +264,41 @@ describe("price-check", () => {
     const zero = await submit({ ...corolla, miles: "0" });
     expect(zero.status).toBe(200);
     expect(zero.calls).toHaveLength(1);
+  });
+
+  it("AC-7: marks a price that may not include fees and a clean title that is not shown", async () => {
+    // Only exactly `true` counts: false, a missing field and the text "true" do not.
+    const changes: Record<number, Row> = {
+      1: { price_includes_fees: false },
+      2: { carfax_clean_title: false },
+      3: { price_includes_fees: undefined, carfax_clean_title: undefined },
+      4: { price_includes_fees: "true", carfax_clean_title: "true" },
+    };
+    const body = replyWith((rows) => rows.map((row, i) => ({ ...row, ...changes[i] })));
+    const { page } = await submit(corolla, body);
+    const notes = (dealer: string) => {
+      const row = tableRows(page).find((r) => r.includes(dealer)) ?? "";
+      expect(row).not.toBe("");
+      return [
+        row.includes("Price may not include dealer fees"),
+        row.includes("Clean title not shown"),
+      ];
+    };
+    expect(page).toMatch(/<th[^>]*>Notes<\/th>/);
+    expect(notes("Example Motors 2")).toEqual([true, false]);
+    expect(notes("Smith &amp; Sons")).toEqual([false, true]);
+    expect(notes("Example Motors 4")).toEqual([true, true]);
+    expect(notes("Example Motors 5")).toEqual([true, true]);
+    expect(notes("Example Motors 6")).toEqual([false, false]);
+  });
+
+  it("AC-7: has the notes in the table when only one car is similar", async () => {
+    const body = replyWith((rows) =>
+      rows.slice(1, 2).map((row) => ({ ...row, price_includes_fees: false })),
+    );
+    const { page } = await submit(corolla, body);
+    expect(page.match(/Price may not include dealer fees/g)).toHaveLength(1);
+    expect(page).not.toContain("Clean title not shown");
   });
 
   it("AC-2: a buyer who ticks hybrid is not priced against other cars", async () => {

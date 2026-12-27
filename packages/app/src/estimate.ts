@@ -9,6 +9,9 @@ export type Listing = {
   dealer: string;
   city: string;
   url: string | null;
+  /** True only when the listing says so. */
+  priceIncludesFees: boolean;
+  cleanTitle: boolean;
 };
 
 export type SimilarCar = Listing & { price: number; miles: number };
@@ -16,6 +19,9 @@ export type SimilarCar = Listing & { price: number; miles: number };
 export type Subject = { vin: string | null; miles: number; hybrid: boolean };
 
 export type Estimate = { marketPrice: number; cars: SimilarCar[] };
+
+/** The search looks this far from the buyer's ZIP code. */
+export const RADIUS_MILES = 60;
 
 /** A similar car's mileage is at most this far from the buyer's car. */
 export const MAX_MILES_APART = 10_000;
