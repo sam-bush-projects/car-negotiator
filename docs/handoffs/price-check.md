@@ -34,8 +34,15 @@ Reviewed 2026-12-27 by the main session. Slice 1 was drafted before this repo ha
 
 Start line: `Build slice 2 of docs/specs/price-check.md`, in a new session from latest main.
 
-Now: branch `feat/price-check-slice-1`, uncommitted none, last `pnpm check` passed, next action open the PR once the harness is on main.
+Now: branch `feat/price-check-slice-1`, uncommitted none, last `pnpm check` passed, next action merge the slice 1 PR.
 
 Read: the spec, `packages/app/AGENTS.md`.
+
+Fix in slice 2, from the slice 1 review:
+
+- The cut-off message compares `num_found` with the raw row count, not with the listings kept, and says "searched", not "uses". Add a test.
+- `toListing` keeps `price` and `miles` only when they are numbers; `num_found` too. A string would reach the HTML unescaped.
+- Date the hybrid input and the 50-listing message in the spec's Decisions.
+- Smaller: a mileage that is not a number turns the mileage filter off; `page.ts` repeats the 60-mile radius; no test checks `rows` or `append_api_key`; the handler must catch a rejected search.
 
 Lessons: cloud threads start on Node 22; put Node 26 first on `PATH`.
