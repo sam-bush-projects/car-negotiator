@@ -30,10 +30,10 @@ A buyer looking at a used car can't easily tell whether the dealer's price is fa
 
 ## Behaviour
 
-- **Input:** make, model, trim, year, mileage, ZIP code, and optionally the asking price and VIN.
+- **Input:** make, model, trim, year, mileage, ZIP code, whether it is a hybrid, and optionally the asking price and VIN.
 - **Search:** used cars of the same make, model, trim and year within 60 miles.
 - **Similar cars:** mileage within 10,000 miles of the buyer's car. The car itself, repeated VINs, and cars with no price or mileage are left out. Hybrids are compared only with hybrids.
-- **Estimate:** the middle price (median) of the similar cars. It needs at least 5 cars.
+- **Estimate:** the middle price (median) of the similar cars. It needs at least 5 cars. MarketCheck returns at most 50 listings per call; when it found more, the page says the estimate uses only part of them.
 - **Too few cars:** the page shows the cars it found and says there are too few for an estimate. It never guesses.
 - **Output:** the estimate, how many cars it uses, how far the asking price is above or below it, and a table of the cars with price, mileage, dealer, city and link.
 - **Notes on each car:** the table says when a price may not include dealer fees, and when a clean title is not shown.

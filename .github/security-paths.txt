@@ -23,13 +23,14 @@ scripts/**
 # Sign-in
 **/auth/**
 
+# The app: its public page, outside text and the MarketCheck key
+packages/app/src/**
+
 # API routes
 **/api/**
 **/routes/**
 
-# Outbound fetches, and the code that holds the MarketCheck key
-packages/app/src/marketcheck.ts
-packages/app/src/worker.ts
+# Outbound fetches
 **/fetch/**
 
 # Deploy

@@ -1,6 +1,6 @@
 # packages/app
 
-The product: a website on a Cloudflare Worker. Today it checks a used car's price against similar cars nearby. It is not deployed yet.
+The product: a website for a Cloudflare Worker. Today it checks a used car's price against similar cars nearby. It has no Worker entry yet, so nothing can be deployed.
 
 ## Commands
 
@@ -16,7 +16,6 @@ pnpm --filter @ai-bootstrap/app test   # its tests (also run by pnpm check)
 | `src/marketcheck.ts`        | The only code that calls MarketCheck. Inventory Search only.           |
 | `src/handler.ts`            | Reads the form, runs one search, shows the estimate.                   |
 | `src/page.ts`               | The HTML. Escapes everything that comes from outside.                  |
-| `src/worker.ts`             | Cloudflare entry. Reads the key from Secrets Store at run time.        |
 | `test/fixtures/marketcheck` | Made-up cars in the shape of a real reply; see its `README.md`.        |
 
 ## Specs
@@ -26,6 +25,6 @@ pnpm --filter @ai-bootstrap/app test   # its tests (also run by pnpm check)
 ## Gotchas
 
 - MarketCheck takes its key in the URL. Never log or show a request URL.
-- The free plan allows 500 calls a month. Don't deploy the app before the monthly limit (slice 3) and the sign-in (slice 4) exist.
+- The free plan allows 500 calls a month. The Worker entry comes in slice 4, after the monthly limit (slice 3) and together with the sign-in.
 - Never call another MarketCheck service without the product owner's agreement: they have per-call fees on paid plans.
 - The key and the Cloudflare account and store IDs never go in this repo. It is public.

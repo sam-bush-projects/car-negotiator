@@ -29,7 +29,7 @@ export async function handlePriceCheck(
   const field = (name: string) => (form.get(name) ?? "").trim();
   const miles = toNumber(field("miles"));
 
-  const listings = await search({
+  const { found, listings } = await search({
     make: field("make"),
     model: field("model"),
     trim: field("trim"),
@@ -44,5 +44,8 @@ export async function handlePriceCheck(
   };
   const estimate = estimatePrice(subject, listings);
   if (!estimate) return html(noEstimatePage());
-  return html(estimatePage(estimate, field("price") ? toNumber(field("price")) : null));
+
+  const price = toNumber(field("price"));
+  const cutOffAt = found > listings.length ? { shown: listings.length, found } : null;
+  return html(estimatePage(estimate, price > 0 ? price : null, cutOffAt));
 }

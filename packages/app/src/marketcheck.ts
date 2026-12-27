@@ -10,7 +10,10 @@ export type CarSearch = {
   zip: string;
 };
 
-export type SearchListings = (search: CarSearch) => Promise<Listing[]>;
+/** `found` counts every match. It is higher than `listings.length` when MarketCheck cut the results off. */
+export type SearchResult = { found: number; listings: Listing[] };
+
+export type SearchListings = (search: CarSearch) => Promise<SearchResult>;
 
 const SEARCH_URL = "https://api.marketcheck.com/v2/search/car/active";
 const RADIUS_MILES = 60;
@@ -52,7 +55,7 @@ function toListing(raw: ApiListing): Listing[] {
       vin: raw.vin,
       price: raw.price ?? null,
       miles: raw.miles ?? null,
-      hybrid: /HEV/i.test(raw.build?.powertrain_type ?? ""),
+      hybrid: /^P?HEV$/i.test(raw.build?.powertrain_type ?? ""),
       dealer: raw.dealer?.name ?? "Unknown dealer",
       city: raw.dealer?.city ?? "",
       url: raw.vdp_url ?? null,
@@ -69,7 +72,8 @@ export function marketCheckSearch(
     const response = await fetcher(searchUrl(search, await getApiKey()));
     // The message names only the status: the URL holds the key and must never be shown or logged.
     if (!response.ok) throw new Error(`MarketCheck replied with status ${response.status}`);
-    const body = (await response.json()) as { listings?: ApiListing[] };
-    return (body.listings ?? []).flatMap(toListing);
+    const body = (await response.json()) as { num_found?: number; listings?: ApiListing[] };
+    const raw = body.listings ?? [];
+    return { found: body.num_found ?? raw.length, listings: raw.flatMap(toListing) };
   };
 }

@@ -8,13 +8,13 @@ const reply = readFileSync(
   "utf8",
 );
 
-function submit(fields: Record<string, string>) {
+function submit(fields: Record<string, string>, body = reply) {
   const calls: URL[] = [];
   const search = marketCheckSearch(
     () => Promise.resolve("test-key"),
     (input) => {
       calls.push(new URL(input as URL));
-      return Promise.resolve(new Response(reply, { status: 200 }));
+      return Promise.resolve(new Response(body, { status: 200 }));
     },
   );
   const request = new Request("https://app.example/", {
@@ -49,7 +49,9 @@ describe("price-check", () => {
     expect(page).toContain("The asking price of $20,633 is $333 above the estimate.");
     expect(page.match(/<tr><td>/g)).toHaveLength(5);
     expect(page).toContain('href="https://dealer2.example/cars/2"');
-    expect(page).toContain("45,400");
+    expect(page).toContain("<td>$19,200</td><td>45,400</td>");
+    expect(page).toContain("<td>Sampletown</td>");
+    expect(page).not.toContain("uses only the first");
   });
 
   it("AC-3: escapes text that comes from listings", async () => {
@@ -83,6 +85,26 @@ describe("price-check", () => {
       "$300 below the estimate",
     );
     expect((await submit({ ...corolla, price: "" })).page).not.toContain("asking price of");
+  });
+
+  it("AC-3: treats an asking price that is not a number as not given", async () => {
+    const { status, page } = await submit({ ...corolla, price: "abc" });
+    expect(status).toBe(200);
+    expect(page).not.toContain("NaN");
+    expect(page).not.toContain("asking price of");
+  });
+
+  it("AC-3: says so when MarketCheck returns only some of the matches", async () => {
+    const cut = JSON.stringify({ ...(JSON.parse(reply) as object), num_found: 80 });
+    expect((await submit(corolla, cut)).page).toContain(
+      "MarketCheck found 80 listings. This estimate uses only the first 7.",
+    );
+  });
+
+  it("AC-2: a buyer who ticks hybrid is not priced against other cars", async () => {
+    const { page } = await submit({ ...corolla, hybrid: "on" });
+    expect(page).toContain("Too few similar cars");
+    expect(page).not.toContain("Estimate:");
   });
 
   it("AC-3: shows the form on a first visit", async () => {

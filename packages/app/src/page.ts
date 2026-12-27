@@ -72,11 +72,19 @@ function carRow(car: Estimate["cars"][number]): string {
   return `<tr><td>${dollars(car.price)}</td><td>${car.miles.toLocaleString("en-US")}</td><td>${link}</td><td>${escapeHtml(car.city)}</td></tr>`;
 }
 
-export function estimatePage(estimate: Estimate, askingPrice: number | null): string {
+export function estimatePage(
+  estimate: Estimate,
+  askingPrice: number | null,
+  cutOffAt: { shown: number; found: number } | null,
+): string {
+  const cutOff = cutOffAt
+    ? `<p>MarketCheck found ${cutOffAt.found} listings. This estimate uses only the first ${cutOffAt.shown}.</p>`
+    : "";
   const gap = askingPrice === null ? "" : `<p>${gapText(askingPrice, estimate.marketPrice)}</p>`;
   return layout(`<h2>Estimate: ${dollars(estimate.marketPrice)}</h2>
 <p>The middle price of ${estimate.cars.length} similar cars at dealers within 60 miles.</p>
 ${gap}
+${cutOff}
 <div class="table"><table>
 <thead><tr><th>Price</th><th>Miles</th><th>Dealer</th><th>City</th></tr></thead>
 <tbody>${estimate.cars.map(carRow).join("\n")}</tbody>
