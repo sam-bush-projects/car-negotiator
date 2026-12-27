@@ -12,4 +12,4 @@ This repo was copied from template commit `c8cae8adfe4e736a4002f99bb3b60237b8714
 | #132        | skipped |      | Slice 1 of that same experiment (harness-eval). Its spec says it isn't ported.          |
 | #133        | ported  | #7   | The whole script and its AC-6 tests.                                                    |
 | #134        | skipped |      | Slice 2, part 1, of that experiment (harness-eval). Its spec says it isn't ported.      |
-| #135        | ported  |      | The whole script and its new AC-6 tests.                                                |
+| #135        | ported  | #9   | The whole script and its new AC-6 tests.                                                |
