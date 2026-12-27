@@ -6,7 +6,7 @@
 
 ## Status
 
-- **Exists:** the harness, guardrails included, copied from `sam-bush-projects/ai-bootstrap`; `price-check` slice 1, not deployed; status per layer: `docs/specs/README.md`. **Planned:** the rest of the product, one approved spec at a time.
+- **Exists:** the harness, guardrails included, copied from `sam-bush-projects/ai-bootstrap`; `price-check` slices 1-2a, not deployed; status per layer: `docs/specs/README.md`. **Planned:** the rest of the product, one approved spec at a time.
 
 ## Commands
 

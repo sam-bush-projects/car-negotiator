@@ -14,13 +14,14 @@ pnpm --filter @ai-bootstrap/app test   # its tests (also run by pnpm check)
 | --------------------------- | ---------------------------------------------------------------------- |
 | `src/estimate.ts`           | Domain rules: which cars are similar, and the estimate. The only copy. |
 | `src/marketcheck.ts`        | The only code that calls MarketCheck. Inventory Search only.           |
-| `src/handler.ts`            | Reads the form, runs one search, shows the estimate.                   |
+| `src/form.ts`               | Reads and checks the form.                                             |
+| `src/handler.ts`            | Runs one search, shows the estimate or an error.                       |
 | `src/page.ts`               | The HTML. Escapes everything that comes from outside.                  |
 | `test/fixtures/marketcheck` | Made-up cars in the shape of a real reply; see its `README.md`.        |
 
 ## Specs
 
-- `docs/specs/price-check.md` → `test/estimate.test.ts` (AC-1, AC-2), `test/price-check.test.ts` (AC-3)
+- `docs/specs/price-check.md` → `test/estimate.test.ts` (AC-1, AC-2), `test/price-check.test.ts` (AC-3, AC-5), `test/marketcheck.test.ts` (AC-6)
 
 ## Gotchas
 
