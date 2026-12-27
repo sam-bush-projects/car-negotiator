@@ -42,7 +42,7 @@ Slice 2 detail, reviewed 2026-12-27 by the main session:
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
 | 1   | merged      | `feat/price-check-slice-1`     | #4  |
-| 2   | in review   | `claude/project-thread-tv46aj` |     |
+| 2   | in review   | `claude/project-thread-tv46aj` | #5  |
 | 3   | not started |                                |     |
 | 4   | not started |                                |     |
 

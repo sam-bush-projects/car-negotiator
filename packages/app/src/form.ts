@@ -29,8 +29,7 @@ export function readForm(form: URLSearchParams): FormResult {
   if (!model) errors.push("Model is missing.");
   if (!trim) errors.push("Trim is missing.");
   if (!/^\d{4}$/.test(year)) errors.push("Year must be 4 digits.");
-  if (!/^\d{1,7}$/.test(miles))
-    errors.push("Mileage must be a whole number with at most 7 digits.");
+  if (!/^\d{1,7}$/.test(miles)) errors.push("Mileage must be a whole number from 0 to 9,999,999.");
   if (!/^\d{5}$/.test(zip)) errors.push("ZIP code must be 5 digits.");
   if (errors.length > 0) return { ok: false, errors };
 
