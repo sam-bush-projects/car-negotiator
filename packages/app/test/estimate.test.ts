@@ -10,6 +10,8 @@ const car = (vin: string, price: number | null, extra: Partial<Listing> = {}): L
   dealer: "Example Motors",
   city: "Sampletown",
   url: null,
+  priceIncludesFees: true,
+  cleanTitle: true,
   ...extra,
 });
 

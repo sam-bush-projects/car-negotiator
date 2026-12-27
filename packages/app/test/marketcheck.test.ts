@@ -103,6 +103,20 @@ function within<T>(work: Promise<T>): Promise<T> {
 }
 
 describe("price-check", () => {
+  it("AC-6: cancels the request to MarketCheck when time runs out", async () => {
+    let signal: AbortSignal | null | undefined;
+    const search = marketCheckSearch(
+      () => Promise.resolve(KEY),
+      (input, init) => {
+        signal = init?.signal;
+        return silent(input, init);
+      },
+      TIMEOUT_MS,
+    );
+    await expect(within(search({ ...corolla, year: 2025, miles: 45_141 }))).rejects.toThrow();
+    expect(signal?.aborted).toBe(true);
+  });
+
   it.each(failures)(
     "AC-6: answers 502 and keeps the key off the page and the logs when %s",
     async (_, fetcher, getApiKey = () => Promise.resolve(KEY)) => {

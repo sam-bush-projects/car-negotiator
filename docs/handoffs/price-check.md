@@ -23,8 +23,8 @@ Reviewed 2026-12-27 by the main session. Slice 1 was drafted before this repo ha
 
 Slice 2 ships in two PRs, because together they pass the 600-line cap. What gets built is the same:
 
-- Part 1: AC-5 and AC-6 (`src/form.ts`, the 400 and 502 pages, the time limit).
-- Part 2: AC-4 and AC-7, and the rest of the "Fix in slice 2" list below. It starts from main after part 1 merges.
+- Part 1, merged in #5: AC-5 and AC-6 (`src/form.ts`, the 400 and 502 pages, the time limit).
+- Part 2: AC-4 and AC-7, and the slice 1 review follow-ups: the cut-off message, the field type checks, the radius and the spec dates.
 
 Slice 2 detail, reviewed 2026-12-27 by the main session:
 
@@ -48,21 +48,16 @@ Slice 2 detail, reviewed 2026-12-27 by the main session:
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/price-check.md`, part 2 only, in a new session from latest main.
+Start line: `Build slice 3 of docs/specs/price-check.md`, in a new session from latest main.
 
-Now: branch `claude/project-thread-tv46aj`, uncommitted none, last `pnpm check` passed, next action merge the part 1 PR, then build part 2.
+Now: branch `claude/project-thread-tv46aj`, uncommitted none, last `pnpm check` passed, next action merge the slice 2 part 2 PR.
 
 Read: the spec, `packages/app/AGENTS.md`.
 
-Fix in slice 2, part 2, from the slice 1 review:
-
-- The cut-off message compares `num_found` with the raw row count, not with the listings kept, and says "searched", not "uses". Add a test.
-- `toListing` keeps `price` and `miles` only when they are numbers; `num_found` too. A string would reach the HTML unescaped.
-- Date the hybrid input and the 50-listing message in the spec's Decisions.
-- `page.ts` repeats the 60-mile radius; no test checks `rows` or `append_api_key`, or that a link that is not a web address stays plain text.
+Before slice 3: check that MarketCheck's terms allow keeping results for 24 hours.
 
 Lessons:
 
 - Cloud threads start on Node 22; put Node 26 first on `PATH`.
-- `pnpm slice:size` counts tests too. Slice 2 went over the 600-line cap because its tests are longer than its code. Plan slice 3 with room for them, and check MarketCheck's terms on keeping results for 24 hours before it starts.
+- `pnpm slice:size` counts tests too. Slice 2 went over the 600-line cap because its tests are longer than its code. Plan slice 3 with room for them.
 - A failed search logs one fixed line, so the log doesn't say whether the key, the network or MarketCheck failed. Slice 3 reads MarketCheck's reply headers, so it can add a safe reason there.

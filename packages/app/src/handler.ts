@@ -1,5 +1,5 @@
 // Handler of price-check: checks the form, runs one search and shows the domain module's estimate.
-import { estimatePrice } from "./estimate.js";
+import { estimatePrice, similarCars } from "./estimate.js";
 import { readForm } from "./form.js";
 import type { SearchListings, SearchResult } from "./marketcheck.js";
 import { errorPage, estimatePage, formPage, noEstimatePage } from "./page.js";
@@ -36,11 +36,10 @@ export async function handlePriceCheck(
     return html(errorPage(), 502);
   }
 
-  const { found, listings } = result;
+  const { found, returned, listings } = result;
   const subject = { vin: form.vin, miles: form.search.miles, hybrid: form.hybrid };
+  const cutOff = found > returned ? { searched: returned, found } : null;
   const estimate = estimatePrice(subject, listings);
-  if (!estimate) return html(noEstimatePage());
-
-  const cutOffAt = found > listings.length ? { shown: listings.length, found } : null;
-  return html(estimatePage(estimate, form.askingPrice, cutOffAt));
+  if (!estimate) return html(noEstimatePage(similarCars(subject, listings), cutOff));
+  return html(estimatePage(estimate, form.askingPrice, cutOff));
 }

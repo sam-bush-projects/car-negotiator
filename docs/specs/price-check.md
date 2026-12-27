@@ -84,6 +84,11 @@ From the review of this spec, 2026-12-27:
 - Never go over MarketCheck's free plan. The app stops at 450 of the 500 monthly calls, counted by MarketCheck's own `Quota-Remaining` header, so calls from every tool on the account count. MarketCheck blocks calls past 500 and does not bill them (https://docs.marketcheck.com/docs/get-started/api/quota-and-rate-limits). The limit ships before any tester gets access.
 - The app calls only MarketCheck's Inventory Search. Any other MarketCheck service needs the product owner's agreement first, because those have per-call fees on paid plans.
 
+From the slice 1 review, 2026-12-27, dated here because they were added while it was built:
+
+- The form asks whether the car is a hybrid, because hybrids are compared only with hybrids.
+- MarketCheck returns at most 50 listings per call. When it found more, the page says how many it found and how many were searched.
+
 ## Dependencies
 
 - The agreed brief: https://claude.ai/artifact/6GkN8GZaBVpfoCNSTQbfAT
