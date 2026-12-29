@@ -4,7 +4,7 @@ import { handlePriceCheck } from "./handler.js";
 import { marketCheckSearch } from "./marketcheck.js";
 import { html, signInPage } from "./page.js";
 
-/** The bindings in `wrangler.json`. */
+/** The bindings in `deploy/worker.json`. */
 type Env = {
   MARKETCHECK_API_KEY: { get(): Promise<string> };
   QUOTA: BudgetStore;

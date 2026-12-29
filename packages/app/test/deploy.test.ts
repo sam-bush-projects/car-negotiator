@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const committed = () => readFileSync(new URL("../wrangler.json", import.meta.url), "utf8");
+const committed = () => readFileSync(new URL("../deploy/worker.json", import.meta.url), "utf8");
 
 type Config = { main: string; secrets_store_secrets: Record<string, string>[] };
 type DeployConfig = (template: Config, storeId: string | undefined) => Config;

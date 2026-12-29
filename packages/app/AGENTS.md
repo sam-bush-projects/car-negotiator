@@ -15,7 +15,7 @@ pnpm --filter @ai-bootstrap/app deploy:app  # human only: needs SECRETS_STORE_ID
 | Path                        | What it is                                                             |
 | --------------------------- | ---------------------------------------------------------------------- |
 | `src/worker.ts`             | The Worker entry. Nothing is served without Cloudflare Access.         |
-| `wrangler.json`             | The Worker config, with no account, store or namespace ID.             |
+| `deploy/worker.json`        | The Worker config, with no account, store or namespace ID.             |
 | `deploy/config.mjs`         | Writes `dist/wrangler.json` with the store ID, for `deploy:app`.       |
 | `src/estimate.ts`           | Domain rules: which cars are similar, and the estimate. The only copy. |
 | `src/budget.ts`             | Domain rule: the monthly limit on MarketCheck calls. The only copy.    |
@@ -33,7 +33,8 @@ pnpm --filter @ai-bootstrap/app deploy:app  # human only: needs SECRETS_STORE_ID
 
 - MarketCheck takes its key in the URL. Never log or show a request URL.
 - Every request must pass the `ctx.access` check in `src/worker.ts` before anything else.
-- Keep traces and invocation logs off in `wrangler.json`: traces record request URLs, which hold the key.
+- Keep traces and invocation logs off in `deploy/worker.json`: traces record request URLs, which hold the key.
+- Never add a `wrangler.json` to this folder: without a store ID it makes every Wrangler command run here fail.
 - The free plan allows 500 calls a month. `src/budget.ts` stops at 50 calls left.
 - Build every search with `marketCheckSearch(getApiKey, monthlyBudget(store))`. The store is a KV binding.
 - MarketCheck's terms ban caching replies. Store only the quota count and its reset time, never listings.

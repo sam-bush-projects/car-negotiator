@@ -9,11 +9,15 @@ import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const app = fileURLToPath(new URL("..", import.meta.url));
+const wrangler = join(app, "node_modules/.bin/wrangler");
 const STORE_ID = "0123456789abcdef".repeat(2); // made up
 
 let dir = "";
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "price-check-deploy-"));
+  for (const path of ["src", "deploy"]) {
+    cpSync(join(app, path), join(dir, path), { recursive: true });
+  }
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
@@ -38,13 +42,9 @@ const run = (command: string, args: string[]) =>
 
 describe("price-check", () => {
   it("AC-10: Wrangler accepts the deploy config and bundles the Worker", () => {
-    for (const path of ["src", "deploy", "wrangler.json"]) {
-      cpSync(join(app, path), join(dir, path), { recursive: true });
-    }
     expect(run("node", ["deploy/config.mjs"])).not.toContain(STORE_ID);
     expect(readFileSync(join(dir, "dist/wrangler.json"), "utf8")).toContain(STORE_ID);
 
-    const wrangler = join(app, "node_modules/.bin/wrangler");
     // Wrangler reads a relative --outdir from the config's folder, not from the working one.
     const args = [
       "deploy",
@@ -59,5 +59,11 @@ describe("price-check", () => {
     expect(output).toContain("MARKETCHECK_API_KEY");
     expect(output).not.toMatch(/unexpected field/i);
     expect(existsSync(join(dir, "out/worker.js"))).toBe(true);
+  });
+
+  it("AC-10: no committed config stops the documented Wrangler commands", () => {
+    // Wrangler loads a config it finds in the working folder, and rejects one with no store ID.
+    expect(existsSync(join(dir, "dist"))).toBe(false);
+    expect(() => run(wrangler, ["delete", "price-check", "--dry-run"])).not.toThrow();
   });
 });
