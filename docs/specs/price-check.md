@@ -51,7 +51,7 @@ A buyer looking at a used car can't easily tell whether the dealer's price is fa
 - **AC-6:** Given MarketCheck times out or replies with an error that contains the key, when the form is submitted, then the response is 502 with a plain message, and neither the page nor the logs contain the key. — `packages/app/test/marketcheck.test.ts`
 - **AC-7:** Given a car whose price excludes fees, or whose clean title is not shown, when the table renders, then its row says so. — `packages/app/test/price-check.test.ts`
 - **AC-8:** Given MarketCheck's last reply this calendar month said 50 or fewer free calls remain, when the form is submitted, then the response is 429 with "Monthly search limit reached", and MarketCheck is not called. — `packages/app/test/budget.test.ts`
-- **AC-9:** Given the same search within 24 hours, when the form is submitted again, then the saved result is used and the call count does not change. — `packages/app/test/budget.test.ts`
+- ~~**AC-9:** Given the same search within 24 hours, when the form is submitted again, then the saved result is used and the call count does not change. — `packages/app/test/budget.test.ts`~~ Dropped 2026-12-29: MarketCheck's terms do not allow it (see Decisions).
 - **AC-10 (live procedure):** Given the app is deployed, when a person who is not on the pilot list opens it, then they get the sign-in page and not the form. When a person on the list signs in and searches for a 2025 Toyota Corolla LE with 45,141 miles near 84058, then an estimate with at least 5 cars appears. — results recorded below after merge. The slice 4 PR adds the exact commands.
 
 ## Slices
@@ -60,7 +60,7 @@ A buyer looking at a used car can't easily tell whether the dealer's price is fa
 | --- | ---------------------- | ----------------------------------------------------------------------------------------------- | --------------- |
 | 1   | AC-1, AC-2, AC-3       | Walking skeleton: the estimate rule, the MarketCheck search and the page that shows the result. | 350             |
 | 2   | AC-4, AC-5, AC-6, AC-7 | Honest answers: too few cars, bad input, MarketCheck errors and notes on each car.              | 220             |
-| 3   | AC-8, AC-9             | The monthly call limit and the 24-hour saved results.                                           | 180             |
+| 3   | AC-8                   | The monthly call limit.                                                                         | 180             |
 | 4   | AC-10                  | The Cloudflare deployment, open only to people on the pilot list.                               | 100             |
 
 ## Open questions
@@ -89,11 +89,15 @@ From the slice 1 review, 2026-12-27, dated here because they were added while it
 - The form asks whether the car is a hybrid, because hybrids are compared only with hybrids.
 - MarketCheck returns at most 50 listings per call. When it found more, the page says how many it found and how many were searched.
 
+From the check of MarketCheck's terms:
+
+- 2026-12-29: The product owner chose to drop AC-9, so every search uses one call, even a repeat. MarketCheck's developer terms (https://developers.marketcheck.com/terms, updated 2026-10-20, read 2026-12-27) ban caching beyond what one end-user request needs (7.1), and what is held for one request must not answer later ones (7.2). Only Enterprise customers can negotiate this (7.4).
+
 ## Dependencies
 
 - The agreed brief: https://claude.ai/artifact/6GkN8GZaBVpfoCNSTQbfAT
 - The repo setup PR, which adds the checks this spec relies on.
-- MarketCheck's terms: before slice 3, check that they allow keeping results for 24 hours. Saved test replies use made-up cars and dealers, because the repo is public.
+- MarketCheck's terms: results can't be kept for later searches (see Decisions). Saved test replies use made-up cars and dealers, because the repo is public.
 
 ## Live procedure results
 

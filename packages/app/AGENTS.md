@@ -22,7 +22,7 @@ pnpm --filter @ai-bootstrap/app test   # its tests (also run by pnpm check)
 
 ## Specs
 
-- `docs/specs/price-check.md` → `test/estimate.test.ts` (AC-1, AC-2), `test/price-check.test.ts` (AC-3 to AC-5, AC-7), `test/marketcheck.test.ts` (AC-6), `test/budget.test.ts` (AC-8); AC-9 is not built (see Gotchas)
+- `docs/specs/price-check.md` → `test/estimate.test.ts` (AC-1, AC-2), `test/price-check.test.ts` (AC-3 to AC-5, AC-7), `test/marketcheck.test.ts` (AC-6), `test/budget.test.ts` (AC-8)
 
 ## Gotchas
 
