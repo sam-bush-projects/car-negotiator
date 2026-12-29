@@ -13,13 +13,13 @@ Reviewed 2026-12-27 by the main session. Slice 1 was drafted before this repo ha
 | AC-1, AC-2   | `packages/app/test/estimate.test.ts`    | `src/estimate.ts`                                                       |
 | AC-3         | `packages/app/test/price-check.test.ts` | `src/marketcheck.ts`, `src/handler.ts`, `src/page.ts`                   |
 | AC-4 to AC-7 | as the spec names                       | `src/handler.ts`, `src/page.ts`, `src/marketcheck.ts`                   |
-| AC-8, AC-9   | `packages/app/test/budget.test.ts`      | a new budget module, stored in Cloudflare KV                            |
+| AC-8         | `packages/app/test/budget.test.ts`      | a new budget module, stored in Cloudflare KV                            |
 | AC-10        | live procedure                          | `src/worker.ts` and the deployment config, with no account or store IDs |
 
 - Hybrids are found by `build.powertrain_type` (`HEV`), checked on real replies on 2026-12-27.
 - AC-8 uses the `Quota-Remaining` header, so calls from other tools on the account count too.
 - The Worker entry waits for slice 4, so the public page never exists without the monthly limit and the sign-in. It builds the search with `marketCheckSearch(() => env.MARKETCHECK_API_KEY.get())`.
-- MarketCheck's terms do not allow keeping results for 24 hours, so AC-9 is not built. See "Slice 3 detail".
+- MarketCheck's terms do not allow keeping results for 24 hours, so the product owner dropped AC-9 on 2026-12-29. See "Slice 3 detail".
 
 Slice 2 ships in two PRs, because together they pass the 600-line cap. What gets built is the same:
 
@@ -39,7 +39,7 @@ Slice 2 detail, reviewed 2026-12-27 by the main session:
 
 Slice 3 detail, reviewed 2026-12-27 by the main session. It builds AC-8 only:
 
-- AC-9 is blocked. MarketCheck's developer terms (https://developers.marketcheck.com/terms, updated 2026-10-20, read 2026-12-27) ban caching "beyond what is strictly necessary to render a single end-user request" (7.1), and what is held for one request must not answer later ones (7.2). Only Enterprise customers can negotiate this (7.4). Nothing from a reply is stored except the quota count and its reset time. The product owner is asked whether to drop AC-9.
+- AC-9 is dropped. MarketCheck's developer terms (https://developers.marketcheck.com/terms, updated 2026-10-20, read 2026-12-27) ban caching "beyond what is strictly necessary to render a single end-user request" (7.1), and what is held for one request must not answer later ones (7.2). Only Enterprise customers can negotiate this (7.4). Nothing from a reply is stored except the quota count and its reset time.
 - `src/budget.ts` (new) owns the rule. `MIN_CALLS_LEFT = 50`. `monthlyBudget(store, now = () => new Date())` returns `{ check(), record(headers) }`. `store` is `BudgetStore`: `get(key): Promise<string | null>` and `put(key, value): Promise<void>`, which a Cloudflare KV binding fits.
 - `record(headers)` reads `Quota-Remaining` (a whole number of 0 or more) and `Quota-Reset-Time`, and stores both as JSON under one fixed key. With no usable `Quota-Remaining`, it stores nothing and logs one fixed line. The reset time counts only when it is ahead and at most a day after the start of the next calendar month in UTC; otherwise the reset is that start. If the store fails, it logs one fixed line and the search goes on: MarketCheck itself blocks calls past 500.
 - `check()` rejects with `MonthlyLimitError` when the stored count is 50 or less and `now` is before the stored reset time. No stored count, an unreadable one, or one from before the reset passes. The reset time comes from MarketCheck, so a call made just after midnight UTC but before their reset can't block the whole new month. If the store can't be read, `check()` rejects with another error: no count, no call.
@@ -54,20 +54,19 @@ Slice 3 detail, reviewed 2026-12-27 by the main session. It builds AC-8 only:
 | --- | ----------- | ------------------------------ | ------ |
 | 1   | merged      | `feat/price-check-slice-1`     | #4     |
 | 2   | merged      | `claude/project-thread-tv46aj` | #5, #6 |
-| 3   | in review   | `claude/project-thread-vyci0c` |        |
+| 3   | merged      | `claude/project-thread-vyci0c` | #8     |
 | 4   | not started |                                |        |
 
 ## Next session
 
 Start line: `Build slice 4 of docs/specs/price-check.md`, in a new session from latest main.
 
-Now: branch `claude/project-thread-vyci0c`, uncommitted none, last `pnpm check` passed, next action merge the slice 3 PR.
+Now: branch `claude/project-thread-vyci0c`, uncommitted none, last `pnpm check` passed, next action merge the PR that drops AC-9, then build slice 4.
 
 Read: the spec, `packages/app/AGENTS.md`.
 
 Before slice 4:
 
-- AC-9 needs the product owner's answer: drop it from the spec, or keep it unbuilt until MarketCheck gives written permission.
 - MarketCheck's acceptable use policy (https://developers.marketcheck.com/acceptable-use, section 2.3, updated 2026-08-14, read 2026-12-27) says the free tier is "solely for evaluation and development purposes" and not "a production data source". It doesn't mention pilots. Ask the product owner before testers get access.
 - Build the search with `marketCheckSearch(() => env.MARKETCHECK_API_KEY.get(), monthlyBudget(env.<KV binding>))`. The KV namespace is new; its ID stays out of the repo.
 
