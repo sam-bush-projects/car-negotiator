@@ -13,6 +13,18 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
 }
 
+/** Every page goes out with these headers. */
+export function html(body: string, status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "content-security-policy":
+        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    },
+  });
+}
+
 const dollars = (amount: number) => `$${amount.toLocaleString("en-US")}`;
 
 function layout(body: string): string {
@@ -63,6 +75,10 @@ ${input("vin", "VIN (optional)")}
 }
 
 const CHECK_ANOTHER = '<p><a href="/">Check another car</a></p>';
+
+export function signInPage(): string {
+  return layout("<p>This app is open only to people on the pilot list.</p>");
+}
 
 export function errorPage(): string {
   return layout(`<p>We could not get listings. Please try again later.</p>

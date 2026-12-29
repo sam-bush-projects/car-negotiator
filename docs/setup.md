@@ -69,6 +69,39 @@ Status line: the project `statusLine` replaces your own. To keep yours, set `sta
 
 - Without `GITHUB_MCP_PAT` the server does not connect; the rest of the session works. Cloud sessions have no token and use `gh` as before.
 
+## price-check pilot
+
+The human steps to deploy `price-check` for the pilot, in this order. State as of 2026-12-29. No tester emails, addresses or IDs go in this repo.
+
+| Step                                 | Command (human)                                                                                                                                                         | Verify                                                        | State                                                |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------- |
+| 1. Turn on Cloudflare Zero Trust     | Dashboard > Zero Trust, choose a team name, Free plan. It asks for payment details; the Free plan isn't charged                                                         | Zero Trust opens on its overview, showing the Free plan       | pending: not enabled on the account as of 2026-12-29 |
+| 2. Add the One-time PIN login method | In Zero Trust, add the One-time PIN login method. The default login is a Cloudflare account, and testers may not have one                                               | One-time PIN is listed under the login methods                | pending                                              |
+| 3. Agree to MarketCheck's free plan  | The product owner agrees that it may be used for the pilot: see "Before testers get access" in [the handoff](handoffs/price-check.md). Needed before testers get access | The product owner's answer is recorded                        | pending                                              |
+| 4. Deploy (commands below)           | `SECRETS_STORE_ID=<id> pnpm run deploy:app`, from `packages/app`                                                                                                        | The address shows the app's own 403 page until step 5 is done | pending                                              |
+| 5. Turn on Access for the Worker     | Workers & Pages > `price-check` > Access > Protect this Worker behind Access > All traffic. Then edit its policy (below)                                                | The live check below                                          | pending                                              |
+| 6. Live check of price-check AC-10   | The steps below                                                                                                                                                         | Result recorded in `docs/specs/price-check.md`                | pending                                              |
+
+Step 4, from `packages/app`, after `pnpm install`:
+
+1. `pnpm exec wrangler login`
+2. `pnpm exec wrangler secrets-store store list --remote` shows the store ID.
+3. `pnpm exec wrangler secrets-store secret list <id> --remote` must list a secret named `MARKETCHECK_API_KEY`, the MarketCheck key.
+4. `SECRETS_STORE_ID=<id> pnpm run deploy:app`. If the sign-in has several accounts, set `CLOUDFLARE_ACCOUNT_ID` too.
+
+Until step 5 is done, every visitor gets the app's own 403 page.
+
+Step 5 policy: when you turn Access on, pick the "Cloudflare account" option, so that only account members get in until the list is set. Then Zero Trust > Access > Applications, edit the Worker's policy to action Allow, Include > Emails, listing the testers. Never put the emails in the repo.
+
+Step 6, the live check:
+
+1. In a private window, open the address signed out, then try an email that is not on the list. You get the sign-in page or no code, never the form.
+2. Sign in with a listed email. Search 2025 Toyota Corolla LE, 45,141 miles, ZIP 84058. An estimate with at least 5 cars appears.
+3. `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://price-check.<subdomain>.workers.dev/` prints `302` and a `cloudflareaccess.com` address.
+4. Record the date and result under "Live procedure results" in `docs/specs/price-check.md`, with no address, emails or IDs.
+
+To undo: `pnpm exec wrangler delete price-check`, from `packages/app`. Then delete what stays behind in the dashboard: its KV namespace and its Access application. To only shut testers out, remove them from the policy.
+
 ## Pending live procedures
 
 These rows came with the template. They prove the harness itself, and `sam-bush-projects/ai-bootstrap` tracks them, so dates, states and PR numbers here are the template's: `done in the template` was not checked here. None blocks product work. New specs in this repo add their own rows.
@@ -107,3 +140,4 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | retro-collect-accuracy | AC-5        | `pnpm retro:collect --since 2026-12-13` after merge, `gh` signed in               | done in the template 2026-12-26                                     |
 | commit-conventions     | AC-7        | The Require `pr-title` row (above), then a draft PR with a bad title, after merge | done in the template 2026-12-26 (PR 122)                            |
 | usage-handoff          | AC-6        | Trusted local Pro or Max session, after merge. `check` is red at 1: restore it    | done in the template 2026-12-26                                     |
+| price-check            | AC-10       | The price-check pilot steps (above), after merge                                  | pending                                                             |

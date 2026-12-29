@@ -82,7 +82,7 @@ Too small:
 | [model-selection](model-selection.md) | harness | root, harness | approved (AC-5 pending after merge) |
 | [pr-loop](pr-loop.md) | harness | root, harness | implemented |
 | [pre-push-review](pre-push-review.md) | harness | root, harness | implemented |
-| [price-check](price-check.md) | product | app | approved |
+| [price-check](price-check.md) | product | app | approved (AC-10 pending after merge) |
 | [refactor-step](refactor-step.md) | harness | root, harness | implemented |
 | [retro-collect-accuracy](retro-collect-accuracy.md) | harness | root, harness | implemented |
 | [review-verdicts](review-verdicts.md) | harness | root, harness | implemented |

@@ -48,30 +48,44 @@ Slice 3 detail, reviewed 2026-12-27 by the main session. It builds AC-8 only:
 - Tests: `test/budget.test.ts`, through `handlePriceCheck` and a made-up `Map` store. The existing tests only change to pass a budget.
 - KV can take 60 seconds to show a write elsewhere. The 50 calls held back cover that.
 
+Slice 4 detail, reviewed 2026-12-29 by the main session. AC-10 itself is a live procedure; the tests below guard the parts that code can prove:
+
+- Sign-in is Cloudflare Access, attached to the Worker, so it covers every address of the Worker. `ctx.access` is set only when Access let the request in (https://developers.cloudflare.com/workers/configuration/cloudflare-access/). `src/worker.ts` (new) answers 403 with a plain page before anything else when it is missing. So the app is closed, not public, between the first deploy and turning Access on, and if Access is ever turned off.
+- `src/worker.ts` default export is `{ fetch(request, env, ctx) }`. It calls `handlePriceCheck(request, marketCheckSearch(() => env.MARKETCHECK_API_KEY.get(), monthlyBudget(env.QUOTA)))`. `Env` is `{ MARKETCHECK_API_KEY: { get(): Promise<string> }; QUOTA: BudgetStore }`. `ctx` needs only `{ access?: unknown }`. No Cloudflare types package. The 403 page is `signInPage()` in `src/page.ts`; `html` moves from `src/handler.ts` to where both can use it, so the 403 has the same security headers.
+- `packages/app/wrangler.json` (new, committed) has no account, store or namespace ID: name `price-check`, main, `compatibility_date`, `workers_dev: true`, `preview_urls: false`, KV binding `QUOTA` with no `id` (Wrangler creates the namespace on the first deploy and keeps it linked), Secrets Store binding `MARKETCHECK_API_KEY` with no `store_id`. Logs are on; `invocation_logs` is false and `traces` is off, because traces record request URLs and MarketCheck's URL holds the key. `redact_query_string` is true as a second guard.
+- `packages/app/deploy/config.mjs` (new) exports `deployConfig(template, storeId)`: returns a copy with `store_id` filled in and `main` made relative to `dist/`. It throws `Set SECRETS_STORE_ID` when the ID is missing or blank. It never prints the ID. Run directly, it reads `wrangler.json` and `SECRETS_STORE_ID` and writes `packages/app/dist/wrangler.json`, which is gitignored.
+- `package.json`: `deploy:app` runs `node deploy/config.mjs && wrangler deploy --config dist/wrangler.json`. The account comes from `CLOUDFLARE_ACCOUNT_ID` or the Wrangler sign-in. `wrangler` is a dev dependency, pinned at 4.177.0. `pnpm-workspace.yaml` lists its build scripts (`esbuild`, `sharp`, `workerd`) as ignored.
+- Nothing in CI deploys. Merging does not deploy.
+- Tests: `test/worker.test.ts` (unit: 403 for GET and POST without Access, with no key read, store read or MarketCheck call; form, search, stored count and 429 with Access, through a stubbed global `fetch`), `test/deploy.test.ts` (unit: the committed config has no IDs, previews and traces off, bindings named as `Env`; `deployConfig` fills the ID, leaves the template unchanged and refuses a missing or blank one), `test/deploy.e2e.test.ts` (e2e: `config.mjs` with a made-up ID, then `wrangler deploy --dry-run` accepts the config and bundles the Worker, offline). The e2e test needs `vitest.e2e.config.ts` and a `test:e2e` script, as in `packages/harness`.
+- Docs: the live procedure's exact steps go in `docs/setup.md` with their rows; `packages/app/AGENTS.md`, `AGENTS.md` Status and the spec's Live procedure results point there.
+- Left out: a safe reason in the failed-search log line. AC-6 fixes one line; changing it needs its own review.
+
 ## Slices
 
-| #   | State       | Branch                         | PR     |
-| --- | ----------- | ------------------------------ | ------ |
-| 1   | merged      | `feat/price-check-slice-1`     | #4     |
-| 2   | merged      | `claude/project-thread-tv46aj` | #5, #6 |
-| 3   | merged      | `claude/project-thread-vyci0c` | #8     |
-| 4   | not started |                                |        |
+| #   | State     | Branch                         | PR     |
+| --- | --------- | ------------------------------ | ------ |
+| 1   | merged    | `feat/price-check-slice-1`     | #4     |
+| 2   | merged    | `claude/project-thread-tv46aj` | #5, #6 |
+| 3   | merged    | `claude/project-thread-vyci0c` | #8     |
+| 4   | in review | `claude/project-thread-sg9jg3` |        |
 
 ## Next session
 
-Start line: `Build slice 4 of docs/specs/price-check.md`, in a new session from latest main.
+Start line: `Run the live check of price-check AC-10 with docs/setup.md`, in a new session from latest main, after the product owner says to go live.
 
-Now: branch `claude/project-thread-vyci0c`, uncommitted none, last `pnpm check` passed, next action merge the PR that drops AC-9, then build slice 4.
+Now: branch `claude/project-thread-sg9jg3`, uncommitted none, last `pnpm check` passed, next action merge the slice 4 PR, then the steps under "price-check pilot" in `docs/setup.md`.
 
-Read: the spec, `packages/app/AGENTS.md`.
+Read: `docs/setup.md` (price-check pilot), `packages/app/AGENTS.md`.
 
-Before slice 4:
+Before testers get access:
 
-- MarketCheck's acceptable use policy (https://developers.marketcheck.com/acceptable-use, section 2.3, updated 2026-08-14, read 2026-12-27) says the free tier is "solely for evaluation and development purposes" and not "a production data source". It doesn't mention pilots. Ask the product owner before testers get access.
-- Build the search with `marketCheckSearch(() => env.MARKETCHECK_API_KEY.get(), monthlyBudget(env.<KV binding>))`. The KV namespace is new; its ID stays out of the repo.
+- MarketCheck's acceptable use policy (https://developers.marketcheck.com/acceptable-use, section 2.3, updated 2026-08-14, read 2026-12-27) says the free tier is "solely for evaluation and development purposes" and not "a production data source". It doesn't mention pilots. Ask the product owner first.
+- The product owner gives the tester emails. They go only in the Access policy, never in the repo.
 
 Lessons:
 
 - Cloud threads start on Node 22; put Node 26 first on `PATH`.
 - `pnpm slice:size` counts tests too. Plan slices with room for them.
-- A failed search logs one fixed line, so the log doesn't say whether the key, the store, the network or MarketCheck failed. Slice 4 can add a safe reason when it is deployed.
+- `wrangler dev` with an `access.dev` block in the config simulates a signed-in person; without it, `ctx.access` is missing and the app answers 403. Both were tried on 2026-12-29.
+- Wrangler reads `--outdir` relative to the config file, not the current folder.
+- A failed search logs one fixed line, so the log doesn't say whether the key, the store, the network or MarketCheck failed. Adding a safe reason is a possible follow-up.
