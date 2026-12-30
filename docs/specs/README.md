@@ -5,7 +5,7 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 ## Workflow
 
 1. Copy `_template.md` to `<slug>.md`. The slug is kebab-case and matches the test `describe('<slug>')`.
-2. Draft it with `status: draft`. Add a row to the index below, in slug order, on one line with no padding, so that two PRs that each add a spec rarely conflict. Give each open question an options table with a basis and a source ([docs/evidence.md](../evidence.md)). `checkSpecEvidence()` checks it in `pnpm check`, except for the older specs exempt by name (`LEGACY_NO_EVIDENCE`).
+2. Draft it with `status: draft`. Add a row to the index below, in slug order, on one line with no padding, so that two PRs that each add a spec rarely conflict. Give each open question an options table with a basis and a source ([docs/evidence.md](../evidence.md)). `checkSpecEvidence()` checks it in `pnpm check`, except for the older specs exempt by name (`LEGACY_NO_EVIDENCE`). If the spec uses an outside service, read its terms first: what may be stored, for how long, and what the plan may be used for. Link them under Dependencies.
 3. A human approves it. Set `status: approved` and record the decision, dated, under **Decisions**.
 4. Write failing `AC-n:` tests. Show that they fail.
 5. Implement until the check command passes.
@@ -29,6 +29,7 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 - Slice 1 is the **walking skeleton**: the thinnest path that touches every part the spec needs. Its `What ships` starts with `Walking skeleton:`.
 - `Core lines per slice` is the target, for planning; `checkSpecSlices()` fails a slice estimated over it. `Core lines per slice, hard cap` is the stop: over it, split the slice unless the human approves. `Acceptance criteria per slice` stays a budget. All three are `AGENTS.md` Limits rows.
 - Core lines are additions plus deletions, measured with `git diff -w` (whitespace-only changes don't count), without lockfiles and `test/fixtures/` files.
+- An estimate counts everything that `pnpm slice:size` counts: source, tests, docs and the handoff. In `price-check`, source and config were 27 to 54% of a slice ([2026-W52](../retros/2026-W52.md)).
 - `pnpm slice:size` measures a change's core lines and the specs it touches; `open-pr` stops and asks the human when it exits 1.
 - `checkSpecSlices()` in `packages/harness/src/specs.ts` checks these rules in `pnpm check`. Specs written before slices are exempt by name (`LEGACY_UNSLICED`).
 
