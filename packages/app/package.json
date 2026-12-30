@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
+    "deploy:app": "node deploy/config.mjs && wrangler deploy --config dist/wrangler.json"
   },
   "devDependencies": {
-    "@ai-bootstrap/test-utils": "workspace:*"
+    "@ai-bootstrap/test-utils": "workspace:*",
+    "wrangler": "4.177.0"
   }
 }

@@ -101,4 +101,4 @@ From the check of MarketCheck's terms:
 
 ## Live procedure results
 
-None yet.
+None yet. AC-10 is run after merge: see "price-check pilot" in `docs/setup.md` for the exact steps and commands.

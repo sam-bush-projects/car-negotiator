@@ -3,18 +3,7 @@ import { MonthlyLimitError } from "./budget.js";
 import { estimatePrice, similarCars } from "./estimate.js";
 import { readForm } from "./form.js";
 import type { SearchListings, SearchResult } from "./marketcheck.js";
-import { errorPage, estimatePage, formPage, limitPage, noEstimatePage } from "./page.js";
-
-function html(body: string, status = 200): Response {
-  return new Response(body, {
-    status,
-    headers: {
-      "content-type": "text/html; charset=utf-8",
-      "content-security-policy":
-        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-    },
-  });
-}
+import { errorPage, estimatePage, formPage, html, limitPage, noEstimatePage } from "./page.js";
 
 export async function handlePriceCheck(
   request: Request,
