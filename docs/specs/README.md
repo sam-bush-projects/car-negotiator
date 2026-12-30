@@ -80,7 +80,7 @@ Too small:
 | [learning-loop](learning-loop.md) | harness | root, harness | implemented |
 | [mcp](mcp.md) | harness | root, harness | implemented |
 | [merge-main-before-push](merge-main-before-push.md) | harness | root, harness | approved (AC-5 pending after merge) |
-| [model-selection](model-selection.md) | harness | root, harness | approved (AC-5 pending after merge) |
+| [model-selection](model-selection.md) | harness | root, harness | approved (AC-5 pending after merge; slices 2 and 3 not built: the template builds them first, then they come here as ports) |
 | [pr-loop](pr-loop.md) | harness | root, harness | implemented |
 | [pre-push-review](pre-push-review.md) | harness | root, harness | implemented |
 | [price-check](price-check.md) | product | app | approved (AC-10 pending after merge) |
