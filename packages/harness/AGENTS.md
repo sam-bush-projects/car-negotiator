@@ -87,4 +87,3 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - Fixture files in drills must already be Prettier-formatted, or the format step fails before the step under test.
 - The drills' `tmp-x` package has no `node_modules`, so its `vitest.config.ts` loads the guard by relative path (`../test-utils/src/network-guard.ts`).
 - `fetchData()` in `scripts/retro-collect.mjs` has no offline test, because the tests use `--input`. After changing it, run `pnpm retro:collect` for one week where `gh` is signed in.
-- `reviewRounds()` in the same script has known gaps: `1 round` shows `?`, `round 1 of 2 rounds` shows 2, and a comment after an unpaired backtick can be kept when it contains a backtick. The fix comes from the template as a port: don't change it only here.
