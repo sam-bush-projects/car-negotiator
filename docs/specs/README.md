@@ -86,7 +86,7 @@ Too small:
 | [price-check](price-check.md) | product | app | approved (AC-10 pending after merge) |
 | [refactor-step](refactor-step.md) | harness | root, harness | implemented |
 | [retro-collect-accuracy](retro-collect-accuracy.md) | harness | root, harness | implemented |
-| [retro-collect-week](retro-collect-week.md) | harness | root, harness | approved |
+| [retro-collect-week](retro-collect-week.md) | harness | root, harness | approved (AC-5 pending after merge) |
 | [review-verdicts](review-verdicts.md) | harness | root, harness | implemented |
 | [session-per-slice](session-per-slice.md) | harness | root, harness | approved (AC-7 pending after merge) |
 | [setup-check](setup-check.md) | harness | root, harness | implemented |
